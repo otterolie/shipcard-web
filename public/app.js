@@ -44,6 +44,22 @@ function originOf(url) {
   }
 }
 
+function toCleanShareUrl(rawUrl, asBot) {
+  const cleaned = String(rawUrl || "").trim();
+  const normalized = /^[a-z][a-z0-9+.-]*:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  const pathPart = normalized.replace(/^https:\/\//i, "").replace(/\/$/, "");
+  const qs = asBot ? `?as=${encodeURIComponent(asBot)}` : "";
+  return `${window.location.origin}/check/${pathPart}${qs}`;
+}
+
+function previewImageSrc(rawImgUrl) {
+  if (!rawImgUrl) return "";
+  if (/^http:\/\//i.test(rawImgUrl)) {
+    return `/api/image?url=${encodeURIComponent(rawImgUrl)}`;
+  }
+  return rawImgUrl;
+}
+
 function showLoading(url, bot) {
   statusBanner.className = "status-banner";
   statusBanner.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Auditing <code>${esc(url)}</code>${bot ? ` as <strong>${esc(bot)}</strong>` : ""} — checking 11 platforms, og:image bytes, robots.txt, sitemap, and llms.txt…</span>`;
@@ -63,15 +79,30 @@ function clearStatus() {
 }
 
 async function copyText(text, button) {
+  let ok = false;
   try {
     await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    } catch {
+      ok = false;
+    }
+  }
+  if (ok && button) {
     const prev = button.textContent;
     button.textContent = "Copied!";
     setTimeout(() => {
       button.textContent = prev;
     }, 1500);
-  } catch {
-    // fallback ignored
   }
 }
 
@@ -84,11 +115,7 @@ async function runAudit(rawUrl, asBot, pushHistory = true) {
   showLoading(cleaned, asBot);
 
   if (pushHistory) {
-    const next = new URL(window.location.href);
-    next.searchParams.set("url", cleaned);
-    if (asBot) next.searchParams.set("as", asBot);
-    else next.searchParams.delete("as");
-    window.history.replaceState({}, "", next.toString());
+    window.history.replaceState({}, "", toCleanShareUrl(cleaned, asBot));
   }
 
   try {
@@ -124,8 +151,13 @@ function renderResults(data) {
 
   const host = hostnameOf(data.finalUrl);
   const origin = originOf(data.finalUrl);
-  const shareUrl = window.location.href;
+  const shareUrl = toCleanShareUrl(data.finalUrl, data.bot?.id || "");
+  if (window.location.href !== shareUrl) {
+    window.history.replaceState({}, "", shareUrl);
+  }
+  document.title = `${host} scored ${summary.score}/100 — shipcard`;
   const badgeMarkdown = `![shipcard score](${window.location.origin}/api/badge?url=${encodeURIComponent(data.finalUrl)})`;
+  const xShareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(`${host} scored ${summary.score}/100 on shipcard`)}&url=${encodeURIComponent(shareUrl)}`;
 
   const imagePill = image?.found
     ? `<span class="pill ${image.width >= 1200 && image.height >= 630 && image.whatsappSafe !== false ? "pass" : "warn"}">${image.width}×${image.height} ${(image.format || "img").toUpperCase()} · ${formatBytes(image.sizeBytes)}${image.whatsappSafe === false ? " · >600 KB WhatsApp" : ""}</span>`
@@ -170,8 +202,9 @@ function renderResults(data) {
         </div>
 
         <div class="summary-actions">
-          <button type="button" class="btn-ghost" data-copy="${esc(shareUrl)}">Copy report link</button>
+          <button type="button" class="btn-ghost" data-copy="${esc(shareUrl)}">Copy share link</button>
           <button type="button" class="btn-ghost" data-copy="${esc(badgeMarkdown)}">Copy README badge</button>
+          <a class="btn-ghost" href="${esc(xShareUrl)}" target="_blank" rel="noreferrer">Share on X</a>
         </div>
       </div>
     </section>
@@ -262,10 +295,11 @@ function renderResults(data) {
                   (f) => `
                 <div class="fix-row">
                   <div class="fix-top">
-                    ${f.points ? `<span class="fix-pts">+${f.points}</span>` : ""}
+                    ${f.weight ? `<span class="fix-pts">+${f.weight}</span>` : ""}
                     <span class="fix-label">${esc(f.label)}</span>
                   </div>
-                  ${f.reason ? `<p class="fix-reason">${esc(f.reason)}</p>` : ""}
+                  ${f.explain ? `<p class="fix-reason">${esc(f.explain)}</p>` : ""}
+                  ${f.how ? `<p class="fix-reason">${esc(f.how)}</p>` : ""}
                   ${
                     f.snippet
                       ? `<div class="code-block"><span>${esc(f.snippet)}</span><button type="button" class="copy-btn" data-copy="${esc(f.snippet)}">Copy</button></div>`
@@ -371,6 +405,8 @@ function renderPlatformCards(data) {
   grid.innerHTML = filtered
     .map((p) => {
       const imgUrl = p.image?.url;
+      const renderedSrc = previewImageSrc(imgUrl);
+      const proxyUrl = imgUrl ? `/api/image?url=${encodeURIComponent(imgUrl)}` : "";
       const layoutClass = p.cardLayout === "summary" ? "layout-summary" : "";
       const domain = p.url ? hostnameOf(p.url) : fallbackDomain;
 
@@ -379,8 +415,8 @@ function renderPlatformCards(data) {
           ? ""
           : `<div class="mock-img-wrap">
               ${
-                imgUrl
-                  ? `<img src="${esc(imgUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;mock-no-img&quot;>Image blocked or unreachable</div>'" />`
+                renderedSrc
+                  ? `<img src="${esc(renderedSrc)}" data-proxy="${esc(proxyUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
                   : `<div class="mock-no-img">No card image</div>`
               }
             </div>`;
@@ -411,6 +447,22 @@ function renderPlatformCards(data) {
       `;
     })
     .join("");
+
+  // Fallback to SSRF-safe /api/image proxy if a remote https:// image blocks hotlinking or CORP
+  grid.querySelectorAll("img[data-proxy]").forEach((img) => {
+    img.addEventListener("error", () => {
+      const proxy = img.getAttribute("data-proxy");
+      if (proxy && !img.dataset.retried && !img.src.includes("/api/image?")) {
+        img.dataset.retried = "1";
+        img.src = proxy;
+        return;
+      }
+      const fallback = document.createElement("div");
+      fallback.className = "mock-no-img";
+      fallback.textContent = "Image blocked or unreachable";
+      img.replaceWith(fallback);
+    });
+  });
 }
 
 form.addEventListener("submit", (event) => {
@@ -424,10 +476,13 @@ document.querySelectorAll(".sample-chip").forEach((chip) => {
   });
 });
 
-// Auto-run if ?url= is present in the shareable link
+// Auto-run if /check/<target> or ?url= is present in the shareable link
 const initialParams = new URLSearchParams(window.location.search);
-const initialUrl = initialParams.get("url");
+const pathMatch = window.location.pathname.startsWith("/check/")
+  ? decodeURIComponent(window.location.pathname.slice("/check/".length)).trim()
+  : "";
+const initialUrl = pathMatch || initialParams.get("url") || "";
 const initialBot = initialParams.get("as") || "";
 if (initialUrl) {
-  runAudit(initialUrl, initialBot, false);
+  runAudit(initialUrl, initialBot, !pathMatch);
 }

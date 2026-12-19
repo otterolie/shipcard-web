@@ -4,11 +4,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import auditHandler from "./api/audit.js";
 import badgeHandler from "./api/badge.js";
+import imageHandler from "./api/image.js";
+import ogHandler from "./api/og.js";
+import { getCachedAudit, runLiveAudit } from "./lib/run-audit.js";
+import { normalizeTargetUrl } from "./lib/safe-fetch.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
+const SITE_ORIGIN = (process.env.SITE_ORIGIN ?? "https://shipcard.blendlines.com").replace(/\/+$/, "");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -20,6 +25,74 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
 };
+
+const CRAWLER_UA_RE =
+  /facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|bluesky|cardyb|applebot|imessage|googlebot|bingbot|oai-searchbot|chatgpt-user|claude-searchbot|perplexitybot|shipcard|bot|crawler|spider|preview|unfurl/i;
+
+const indexTemplate = await fsp.readFile(path.join(PUBLIC_DIR, "index.html"), "utf8");
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function extractCheckTarget(url) {
+  if (url.pathname.startsWith("/check/")) {
+    const rest = decodeURIComponent(url.pathname.slice("/check/".length)).trim();
+    if (rest) return rest;
+  }
+  const q = url.searchParams.get("url");
+  return q ? q.trim() : null;
+}
+
+function toCleanShareUrl(targetUrl, asBot) {
+  let pathPart = targetUrl.replace(/^https:\/\//i, "").replace(/\/$/, "");
+  if (!pathPart) return `${SITE_ORIGIN}/`;
+  const qs = asBot ? `?as=${encodeURIComponent(asBot)}` : "";
+  return `${SITE_ORIGIN}/check/${pathPart}${qs}`;
+}
+
+async function renderShareHtml(rawTarget, asBot, userAgent) {
+  let normalized;
+  try {
+    normalized = normalizeTargetUrl(rawTarget);
+  } catch {
+    return indexTemplate;
+  }
+
+  const host = new URL(normalized).hostname;
+  const shareUrl = toCleanShareUrl(normalized, asBot);
+  const ogImageUrl = `${SITE_ORIGIN}/api/og?url=${encodeURIComponent(normalized)}${asBot ? `&as=${encodeURIComponent(asBot)}` : ""}`;
+
+  let data = getCachedAudit(normalized, asBot);
+  if (!data && CRAWLER_UA_RE.test(userAgent || "")) {
+    data = await runLiveAudit(normalized, { as: asBot, timeoutMs: 6000 }).catch(() => null);
+  }
+
+  const title = data
+    ? `${host} scored ${data.summary.score}/100 on shipcard`
+    : `${host} — Social Card & AI Search Report | shipcard`;
+  const description = data
+    ? `${data.fixes.length > 0 ? `${data.fixes.length} fix${data.fixes.length === 1 ? "" : "es"} (+${data.summary.potentialGain} pts). ` : "All core social card checks passed. "}Live 11-platform preview & ChatGPT/Claude/Google crawler report for ${host}.`
+    : `Live 11-platform link preview, og:image check, and AI search discoverability report for ${host}.`;
+
+  return indexTemplate
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${escHtml(description)}" />`)
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${escHtml(title)}" />`)
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${escHtml(description)}" />`)
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${escHtml(shareUrl)}" />`)
+    .replace(/<meta property="og:image" content="[^"]*"\s*\/>/, `<meta property="og:image" content="${escHtml(ogImageUrl)}" />`)
+    .replace(/<meta property="og:image:alt" content="[^"]*"\s*\/>/, `<meta property="og:image:alt" content="${escHtml(title)}" />`)
+    .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${escHtml(title)}" />`)
+    .replace(/<meta name="twitter:description" content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${escHtml(description)}" />`)
+    .replace(/<meta name="twitter:image" content="[^"]*"\s*\/>/, `<meta name="twitter:image" content="${escHtml(ogImageUrl)}" />`)
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${escHtml(shareUrl)}" />`);
+}
 
 function wrapResponse(res) {
   let code = 200;
@@ -40,16 +113,22 @@ function wrapResponse(res) {
   };
 }
 
+const API_ROUTES = {
+  "/api/audit": auditHandler,
+  "/api/badge": badgeHandler,
+  "/api/og": ogHandler,
+  "/api/image": imageHandler,
+};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
-  if (url.pathname === "/api/audit" || url.pathname === "/api/badge") {
+  if (url.pathname in API_ROUTES) {
     const query = Object.fromEntries(url.searchParams.entries());
     const vercelReq = Object.assign(req, { query });
     const vercelRes = wrapResponse(res);
-    const handler = url.pathname === "/api/audit" ? auditHandler : badgeHandler;
     try {
-      await handler(vercelReq, vercelRes);
+      await API_ROUTES[url.pathname](vercelReq, vercelRes);
     } catch (err) {
       res.writeHead(500, { "content-type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
@@ -57,7 +136,21 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const relPath = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, "");
+  // Pretty shareable report URLs (/check/example.com or /?url=...) with dynamic OG/Twitter meta tags
+  const checkTarget = extractCheckTarget(url);
+  if (url.pathname === "/" || url.pathname.startsWith("/check/")) {
+    if (checkTarget) {
+      const html = await renderShareHtml(checkTarget, url.searchParams.get("as") || "", req.headers["user-agent"]);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(html);
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(indexTemplate);
+    return;
+  }
+
+  const relPath = url.pathname.replace(/^\/+/, "");
   const filePath = path.resolve(PUBLIC_DIR, relPath);
   if (!filePath.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);
