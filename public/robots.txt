@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shipcard.otterolie.com/sitemap.xml
+Sitemap: https://shipcard.blendlines.com/sitemap.xml

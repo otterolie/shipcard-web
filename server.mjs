@@ -8,6 +8,7 @@ import badgeHandler from "./api/badge.js";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? "127.0.0.1";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -75,6 +76,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`shipcard-web listening on http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`shipcard-web listening on http://${HOST}:${PORT}`);
 });

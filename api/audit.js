@@ -10,8 +10,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed. Use GET /api/audit?url=..." });
   }
 
+  const cfIp = req.headers["cf-connecting-ip"];
   const forwarded = req.headers["x-forwarded-for"];
-  const ip = typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket?.remoteAddress;
+  const ip =
+    (typeof cfIp === "string" && cfIp.trim()) ||
+    (typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket?.remoteAddress);
   const limit = checkLimit(ip);
   if (!limit.allowed) {
     res.setHeader("Retry-After", String(limit.retryAfterSec));
