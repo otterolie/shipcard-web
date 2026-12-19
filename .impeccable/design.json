@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T23:36:00.000Z",
+  "title": "Design System: shipcard-web",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Archival Paper",
+        "canonical": "#f1ece0",
+        "tonalRamp": ["#1f1e1a", "#3a3730", "#5a554b", "#7d776a", "#a39c8d", "#c9c2b2", "#e6dfd0", "#f7f3e8"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#0b0b09",
+        "tonalRamp": ["#0b0b09", "#1c1b17", "#2e2d28", "#48453f", "#66625a", "#8a857b", "#b5afa3", "#ded8ca"]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Signal Vermilion",
+        "canonical": "oklch(0.52 0.22 25)",
+        "tonalRamp": ["#4a100c", "#6e1711", "#961e17", "#b82920", "#d43b31", "#e55a50", "#f2928b", "#fbd7d4"]
+      },
+      "pass": {
+        "role": "semantic",
+        "displayName": "Proof Forest",
+        "canonical": "#146c43",
+        "tonalRamp": ["#082c1b", "#0e472c", "#146c43", "#1e8f5a", "#34b376", "#5cd196", "#9be8bf", "#d6f7e5"]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "Proof Ochre",
+        "canonical": "#8c4d07",
+        "tonalRamp": ["#381f03", "#5e3305", "#8c4d07", "#b56910", "#d98926", "#f0b24a", "#f7d18c", "#fcecd0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Primary tool heading and monumental score numerals." },
+      "headline": { "displayName": "Band Title", "purpose": "Section headers across the press-proof sheet." },
+      "title": { "displayName": "Verdict Title", "purpose": "Audited page title and fix labels." },
+      "body": { "displayName": "Body", "purpose": "Explanations, specimen copy, and fix guidance." },
+      "label": { "displayName": "Tabular Label", "purpose": "Rail links, telemetry keys, crawler ledger, and commands." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "meter-fill", "value": "width 0.35s cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Calibration bar settle on audit load." },
+      { "name": "hover-snap", "value": "background 0.12s ease, color 0.12s ease", "purpose": "Crisp mechanical hover state on rail and action cells." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1020px" },
+      { "name": "mobile", "value": "720px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Inspect Submit Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary vermilion submit action in the URL command bar.",
+      "html": "<button class=\"ds-submit\"><span>INSPECT</span><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12h14M13 5l7 7-7 7\"/></svg></button>",
+      "css": ".ds-submit { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:0; background:#b82920; color:#fff; font-family:'Space Mono',monospace; font-size:12px; font-weight:700; letter-spacing:0.12em; padding:14px 20px; cursor:pointer; transition:background 0.14s ease; } .ds-submit:hover { background:#961e17; } .ds-submit:focus-visible { outline:2px solid #b82920; outline-offset:2px; }"
+    },
+    {
+      "name": "Structural Top Rail",
+      "kind": "nav",
+      "refersTo": "rail-nav",
+      "description": "46px full-width hairline navigation bar with vertical dividers.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-brand\" href=\"#\">SHIPCARD</a><a class=\"ds-link\" href=\"#\">DOCS</a><a class=\"ds-link\" href=\"#\">CODES</a><a class=\"ds-link ds-gh\" href=\"#\">GITHUB</a></nav>",
+      "css": ".ds-rail { display:flex; align-items:stretch; height:46px; background:#f1ece0; color:#0b0b09; border-bottom:1px solid rgba(11,11,9,0.16); } .ds-brand { display:flex; align-items:center; padding:0 16px; border-right:1px solid rgba(11,11,9,0.16); font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.05em; color:#0b0b09; text-decoration:none; } .ds-link { display:flex; align-items:center; padding:0 14px; border-right:1px solid rgba(11,11,9,0.16); font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#524d45; text-decoration:none; } .ds-link:hover { background:#e6dfd0; color:#0b0b09; } .ds-gh { margin-left:auto; border-right:0; border-left:1px solid rgba(11,11,9,0.16); color:#b82920; font-weight:700; } .ds-gh:hover { background:#b82920; color:#fff; }"
+    },
+    {
+      "name": "Command Copy Row",
+      "kind": "custom",
+      "description": "Non-overlapping flex command block with horizontal scrolling and static COPY button.",
+      "html": "<div class=\"ds-cmd\"><span>npx @otterolie/shipcard og-image --site acme.dev</span><button class=\"ds-copy\">COPY</button></div>",
+      "css": ".ds-cmd { display:flex; align-items:center; gap:10px; background:#121210; color:#f1ece0; padding:8px 8px 8px 14px; font-family:'Space Mono',monospace; font-size:12px; } .ds-cmd span { flex:1; min-width:0; overflow-x:auto; white-space:pre; } .ds-copy { flex-shrink:0; border:1px solid rgba(241,236,224,0.24); background:#121210; color:#f1ece0; font-family:'Space Mono',monospace; font-size:11px; font-weight:700; letter-spacing:0.08em; padding:4px 10px; cursor:pointer; } .ds-copy:hover { background:#b82920; border-color:#b82920; color:#fff; }"
+    },
+    {
+      "name": "Score Calibration Bar",
+      "kind": "custom",
+      "description": "Monumental Bebas Neue score paired with a 100-unit horizontal rule.",
+      "html": "<div class=\"ds-score\"><div class=\"ds-num\">100<span>/100</span></div><div class=\"ds-track\"><div class=\"ds-fill\" style=\"width:100%\"></div></div></div>",
+      "css": ".ds-score { background:#f7f3e8; padding:18px; border:1px solid rgba(11,11,9,0.16); max-width:240px; } .ds-num { font-family:'Bebas Neue',sans-serif; font-size:68px; line-height:0.88; color:#146c43; font-variant-numeric:tabular-nums; } .ds-num span { font-family:'Space Mono',monospace; font-size:14px; color:#524d45; margin-left:4px; } .ds-track { margin-top:10px; height:7px; background:#e6dfd0; border:1px solid rgba(11,11,9,0.16); } .ds-fill { height:100%; background:#146c43; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Press-Proof Inspection Sheet",
+    "overview": "shipcard-web treats website link-card and AI-crawler inspection like a Rotterdam/Swiss press proof: crisp 1px architectural hairlines divide warm archival paper into structured telemetry bands with zero SaaS card bloat, zero drop shadows, and zero decorative chrome.",
+    "keyCharacteristics": [
+      "1px hairline structural grids with square 0px cells",
+      "Warm archival paper (#f1ece0) light default with carbon ink (#0b0b09) dark toggle",
+      "Bebas Neue display headings and score numerals paired with Space Mono tabular telemetry",
+      "Zero drop shadows, zero eyebrow labels, zero circular progress rings"
+    ],
+    "rules": [
+      { "name": "Hairline Elevation Only", "body": "Separate regions with 1px structural rules and subtle tonal shifts rather than box shadows.", "section": "elevation" },
+      { "name": "11px Functional Floor", "body": "Keep all interactive and content-bearing labels at 11px or larger with >= 4.5:1 contrast.", "section": "typography" }
+    ],
+    "dos": [
+      "Do draw cell borders on grid items directly so incomplete rows remain warm paper.",
+      "Do use tabular-nums on all numeric readouts."
+    ],
+    "donts": [
+      "Don't add eyebrows above headings or circular SVG progress rings.",
+      "Don't use Unicode checkmarks or emoji as UI icons."
+    ]
+  }
+}

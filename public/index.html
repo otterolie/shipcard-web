@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f1ece0" />
   <title>shipcard — Live Social Card Preview &amp; AI Search Checker</title>
   <meta name="description" content="Test how your website looks across 11 social and messaging platforms (X, LinkedIn, Slack, WhatsApp, iMessage, Discord) and whether ChatGPT, Claude, Perplexity, and Google can cite it." />
   <meta property="og:type" content="website" />
@@ -19,6 +20,9 @@
   <meta name="twitter:description" content="Preview link cards across 11 platforms and check if ChatGPT, Claude, Perplexity, and Google can cite your site." />
   <meta name="twitter:image" content="https://shipcard.blendlines.com/og.png" />
   <link rel="canonical" href="https://shipcard.blendlines.com/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -30,36 +34,63 @@
       "description": "Free live Open Graph, X/Twitter card previewer and AI search discoverability checker powered by @otterolie/shipcard."
     }
   </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("shipcard-theme");
+        if (t !== "dark" && t !== "light") t = "light";
+        document.documentElement.setAttribute("data-theme", t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "dark" ? "#0b0b09" : "#f1ece0");
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">sc</span>
-        <span class="brand-name">shipcard</span>
-        <span class="brand-pill">Live Checker</span>
-      </a>
-      <nav class="nav" aria-label="Primary">
-        <a href="https://otterolie.github.io/shipcard/">Docs</a>
-        <a href="https://otterolie.github.io/shipcard/codes/">75 Codes</a>
-        <a href="https://www.npmjs.com/package/@otterolie/shipcard">npm</a>
-        <a class="nav-cta" href="https://github.com/otterolie/shipcard">GitHub</a>
-      </nav>
-    </div>
+  <a class="skip-link" href="#main-content">Skip to inspector</a>
+
+  <header class="rail" role="banner">
+    <a class="rail-brand" href="/">
+      <svg class="brand-glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" stroke="currentColor" stroke-width="1.75" />
+        <line x1="2" y1="13" x2="22" y2="13" stroke="currentColor" stroke-width="1.5" />
+        <rect x="5" y="19.5" width="9" height="2" fill="var(--acc)" />
+      </svg>
+      <span class="rail-wordmark">SHIPCARD</span>
+    </a>
+
+    <nav class="rail-nav" aria-label="Primary">
+      <a class="rail-link" href="https://otterolie.github.io/shipcard/">Docs</a>
+      <a class="rail-link" href="https://otterolie.github.io/shipcard/codes/">Codes</a>
+      <a class="rail-link" href="https://www.npmjs.com/package/@otterolie/shipcard">npm</a>
+      <a class="rail-link rail-link-github" href="https://github.com/otterolie/shipcard">GitHub</a>
+    </nav>
+
+    <button id="theme-toggle" class="rail-theme" type="button" aria-label="Toggle color theme" title="Toggle light or dark sheet">
+      <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+      </svg>
+      <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+      </svg>
+    </button>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="hero-eyebrow">Open Graph · X Cards · WhatsApp · ChatGPT &amp; Claude Search</div>
-      <h1>See how your link looks everywhere — and whether AI search can cite it.</h1>
-      <p class="hero-sub">
-        Paste any URL to preview all 11 platforms, check real <code>og:image</code> dimensions &amp; byte size, and inspect <code>robots.txt</code>, <code>X-Robots-Tag</code>, sitemaps, and <code>llms.txt</code>.
-      </p>
+  <main id="main-content" class="sheet">
+    <section class="instrument" aria-label="URL inspector">
+      <div class="instrument-head">
+        <h1 class="display-title">LINK CARDS &amp; AI CRAWL PROOF</h1>
+        <p class="instrument-lead">
+          Inspect 11 social &amp; messaging card previews, real <code>og:image</code> dimensions and byte weight, and whether ChatGPT, Claude, Perplexity, and Google can read a URL.
+        </p>
+      </div>
 
-      <form id="audit-form" class="checker-bar" autocomplete="off">
-        <div class="input-group">
-          <label class="sr-only" for="url-input">Website URL</label>
+      <form id="audit-form" class="command-bar" autocomplete="off">
+        <label class="sr-only" for="url-input">Website URL to inspect</label>
+        <div class="command-input-cell">
+          <span class="command-prefix" aria-hidden="true">URL</span>
           <input
             id="url-input"
             name="url"
@@ -70,64 +101,60 @@
             required
           />
         </div>
-        <div class="bot-select-wrap">
-          <label class="sr-only" for="bot-select">Simulate crawler</label>
-          <select id="bot-select" name="as" title="Simulate a specific bot User-Agent">
+
+        <div class="command-select-cell">
+          <label class="sr-only" for="bot-select">Simulate crawler User-Agent</label>
+          <span class="command-prefix" aria-hidden="true">AS</span>
+          <select id="bot-select" name="as" title="Simulate a specific crawler User-Agent">
             <option value="">Default crawler</option>
-            <option value="linkedin">As LinkedInBot</option>
-            <option value="facebook">As Facebook / Meta</option>
-            <option value="x">As Twitterbot (X)</option>
-            <option value="slack">As Slackbot</option>
-            <option value="whatsapp">As WhatsApp</option>
-            <option value="openai">As OAI-SearchBot</option>
-            <option value="claude">As Claude-SearchBot</option>
-            <option value="perplexity">As PerplexityBot</option>
-            <option value="google">As Googlebot</option>
+            <option value="linkedin">LinkedInBot</option>
+            <option value="facebook">facebookexternalhit</option>
+            <option value="x">Twitterbot (X)</option>
+            <option value="slack">Slackbot</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="openai">OAI-SearchBot</option>
+            <option value="claude">Claude-SearchBot</option>
+            <option value="perplexity">PerplexityBot</option>
+            <option value="google">Googlebot</option>
           </select>
         </div>
-        <button id="submit-btn" type="submit" class="btn-primary">Check site</button>
+
+        <button id="submit-btn" type="submit" class="command-submit">
+          <span>INSPECT</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
+        </button>
       </form>
 
-      <div class="samples">
-        <span class="samples-label">Try:</span>
-        <button type="button" class="sample-chip" data-url="https://otterolie.github.io/shipcard/">shipcard docs</button>
-        <button type="button" class="sample-chip" data-url="https://github.com">github.com</button>
-        <button type="button" class="sample-chip" data-url="https://stripe.com">stripe.com</button>
-        <button type="button" class="sample-chip" data-url="https://linear.app">linear.app</button>
+      <div class="sample-strip" role="group" aria-label="Example URLs">
+        <span class="sample-label">LIVE PROOFS</span>
+        <button type="button" class="sample-btn" data-url="https://otterolie.github.io/shipcard/">otterolie.github.io/shipcard</button>
+        <button type="button" class="sample-btn" data-url="https://www.plasticiet.com">www.plasticiet.com</button>
+        <button type="button" class="sample-btn" data-url="https://github.com">github.com</button>
+        <button type="button" class="sample-btn" data-url="https://stripe.com">stripe.com</button>
       </div>
     </section>
 
-    <section id="status-banner" class="status-banner hidden" aria-live="polite"></section>
+    <div id="status-banner" class="status-strip hidden" aria-live="polite"></div>
 
-    <section id="results" class="results hidden">
-      <!-- Populated dynamically by /app.js -->
-    </section>
-
-    <section id="landing-features" class="landing-grid">
-      <article class="feature-card">
-        <div class="feature-kicker">01 · 11 Platforms</div>
-        <h2>Real card geometry, not guesswork</h2>
-        <p>Simulates X, LinkedIn, Meta, Slack, Discord, WhatsApp (600 KB cutoff), iMessage, Telegram, Bluesky, Mastodon, and Pinterest using the real fetched image bytes.</p>
-      </article>
-      <article class="feature-card">
-        <div class="feature-kicker">02 · AI Discoverability</div>
-        <h2>Know if ChatGPT &amp; Claude can read you</h2>
-        <p>Separates search/citation crawlers (<code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, <code>PerplexityBot</code>, <code>Googlebot</code>) from training bots and checks <code>X-Robots-Tag</code>, sitemaps, and <code>/llms.txt</code>.</p>
-      </article>
-      <article class="feature-card">
-        <div class="feature-kicker">03 · Fix in One Command</div>
-        <h2>Run locally, in CI, or via MCP</h2>
-        <p>Generate a 1200×630 PNG with <code>npx @otterolie/shipcard og-image</code>, scaffold <code>/llms.txt</code> with <code>llms init</code>, or wire the MCP server into Claude Code and Cursor.</p>
-      </article>
-    </section>
+    <div id="results" class="proof-body" aria-live="polite">
+      <div class="boot-skeleton">
+        <div class="boot-row">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Loading live proof sheet…</span>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <span>Powered by <a href="https://www.npmjs.com/package/@otterolie/shipcard">@otterolie/shipcard</a> · Open source (MIT)</span>
-      <span>
-        <a href="https://otterolie.github.io/shipcard/">Docs</a> ·
-        <a href="https://github.com/otterolie/shipcard">GitHub</a> ·
+  <footer class="colophon">
+    <div class="colophon-inner">
+      <span>@otterolie/shipcard · MIT · Zero browser · 11 platforms · 18 crawlers</span>
+      <span class="colophon-links">
+        <a href="https://otterolie.github.io/shipcard/">Docs</a>
+        <a href="https://github.com/otterolie/shipcard">CLI Source</a>
+        <a href="https://github.com/otterolie/shipcard-web">Web Source</a>
         <a href="/llms.txt">llms.txt</a>
       </span>
     </div>

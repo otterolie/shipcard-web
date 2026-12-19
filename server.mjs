@@ -50,6 +50,11 @@ function extractCheckTarget(url) {
 }
 
 function toCleanShareUrl(targetUrl, asBot) {
+  if (targetUrl.includes("?")) {
+    const qs = new URLSearchParams({ url: targetUrl });
+    if (asBot) qs.set("as", asBot);
+    return `${SITE_ORIGIN}/?${qs.toString()}`;
+  }
   let pathPart = targetUrl.replace(/^https:\/\//i, "").replace(/\/$/, "");
   if (!pathPart) return `${SITE_ORIGIN}/`;
   const qs = asBot ? `?as=${encodeURIComponent(asBot)}` : "";
@@ -140,7 +145,22 @@ const server = http.createServer(async (req, res) => {
   const checkTarget = extractCheckTarget(url);
   if (url.pathname === "/" || url.pathname.startsWith("/check/")) {
     if (checkTarget) {
-      const html = await renderShareHtml(checkTarget, url.searchParams.get("as") || "", req.headers["user-agent"]);
+      const asBot = url.searchParams.get("as") || "";
+      // Redirect ugly /?url=https%3A%2F%2Fexample.com links to clean /check/example.com when target has no query string
+      if (url.pathname === "/") {
+        try {
+          const norm = normalizeTargetUrl(checkTarget);
+          if (!norm.includes("?")) {
+            const cleanPath = toCleanShareUrl(norm, asBot).slice(SITE_ORIGIN.length);
+            res.writeHead(302, { location: cleanPath });
+            res.end();
+            return;
+          }
+        } catch {
+          // fall through to render page which shows inline validation error
+        }
+      }
+      const html = await renderShareHtml(checkTarget, asBot, req.headers["user-agent"]);
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(html);
       return;
