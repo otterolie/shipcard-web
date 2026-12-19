@@ -1,5 +1,7 @@
 # shipcard-web
 
+**Live scanner:** [shipcard.blendlines.com](https://shipcard.blendlines.com/)
+
 Free live social card previewer (11 platforms) and AI/search discoverability checker powered by [`@otterolie/shipcard`](https://www.npmjs.com/package/@otterolie/shipcard).
 
 ## Features
