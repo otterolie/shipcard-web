@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>shipcard — Live Social Card Preview &amp; AI Search Checker</title>
+  <meta name="description" content="Test how your website looks across 11 social and messaging platforms (X, LinkedIn, Slack, WhatsApp, iMessage, Discord) and whether ChatGPT, Claude, Perplexity, and Google can cite it." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="shipcard" />
+  <meta property="og:title" content="shipcard — Live Social Card Preview &amp; AI Search Checker" />
+  <meta property="og:description" content="Preview link cards across 11 platforms, validate real og:image bytes, and check whether ChatGPT, Claude, Perplexity, and Google can crawl your site." />
+  <meta property="og:url" content="https://shipcard.otterolie.com/" />
+  <meta property="og:image" content="https://shipcard.otterolie.com/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="shipcard live social card preview and AI search discoverability checker" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="shipcard — Live Social Card Preview &amp; AI Search Checker" />
+  <meta name="twitter:description" content="Preview link cards across 11 platforms and check if ChatGPT, Claude, Perplexity, and Google can cite your site." />
+  <meta name="twitter:image" content="https://shipcard.otterolie.com/og.png" />
+  <link rel="canonical" href="https://shipcard.otterolie.com/" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "shipcard",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "url": "https://shipcard.otterolie.com/",
+      "description": "Free live Open Graph, X/Twitter card previewer and AI search discoverability checker powered by @otterolie/shipcard."
+    }
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">sc</span>
+        <span class="brand-name">shipcard</span>
+        <span class="brand-pill">Live Checker</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="https://otterolie.github.io/shipcard/">Docs</a>
+        <a href="https://otterolie.github.io/shipcard/codes/">75 Codes</a>
+        <a href="https://www.npmjs.com/package/@otterolie/shipcard">npm</a>
+        <a class="nav-cta" href="https://github.com/otterolie/shipcard">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-eyebrow">Open Graph · X Cards · WhatsApp · ChatGPT &amp; Claude Search</div>
+      <h1>See how your link looks everywhere — and whether AI search can cite it.</h1>
+      <p class="hero-sub">
+        Paste any URL to preview all 11 platforms, check real <code>og:image</code> dimensions &amp; byte size, and inspect <code>robots.txt</code>, <code>X-Robots-Tag</code>, sitemaps, and <code>llms.txt</code>.
+      </p>
+
+      <form id="audit-form" class="checker-bar" autocomplete="off">
+        <div class="input-group">
+          <label class="sr-only" for="url-input">Website URL</label>
+          <input
+            id="url-input"
+            name="url"
+            type="text"
+            inputmode="url"
+            placeholder="https://your-site.com"
+            spellcheck="false"
+            required
+          />
+        </div>
+        <div class="bot-select-wrap">
+          <label class="sr-only" for="bot-select">Simulate crawler</label>
+          <select id="bot-select" name="as" title="Simulate a specific bot User-Agent">
+            <option value="">Default crawler</option>
+            <option value="linkedin">As LinkedInBot</option>
+            <option value="facebook">As Facebook / Meta</option>
+            <option value="x">As Twitterbot (X)</option>
+            <option value="slack">As Slackbot</option>
+            <option value="whatsapp">As WhatsApp</option>
+            <option value="openai">As OAI-SearchBot</option>
+            <option value="claude">As Claude-SearchBot</option>
+            <option value="perplexity">As PerplexityBot</option>
+            <option value="google">As Googlebot</option>
+          </select>
+        </div>
+        <button id="submit-btn" type="submit" class="btn-primary">Check site</button>
+      </form>
+
+      <div class="samples">
+        <span class="samples-label">Try:</span>
+        <button type="button" class="sample-chip" data-url="https://otterolie.github.io/shipcard/">shipcard docs</button>
+        <button type="button" class="sample-chip" data-url="https://github.com">github.com</button>
+        <button type="button" class="sample-chip" data-url="https://stripe.com">stripe.com</button>
+        <button type="button" class="sample-chip" data-url="https://linear.app">linear.app</button>
+      </div>
+    </section>
+
+    <section id="status-banner" class="status-banner hidden" aria-live="polite"></section>
+
+    <section id="results" class="results hidden">
+      <!-- Populated dynamically by /app.js -->
+    </section>
+
+    <section id="landing-features" class="landing-grid">
+      <article class="feature-card">
+        <div class="feature-kicker">01 · 11 Platforms</div>
+        <h2>Real card geometry, not guesswork</h2>
+        <p>Simulates X, LinkedIn, Meta, Slack, Discord, WhatsApp (600 KB cutoff), iMessage, Telegram, Bluesky, Mastodon, and Pinterest using the real fetched image bytes.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-kicker">02 · AI Discoverability</div>
+        <h2>Know if ChatGPT &amp; Claude can read you</h2>
+        <p>Separates search/citation crawlers (<code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, <code>PerplexityBot</code>, <code>Googlebot</code>) from training bots and checks <code>X-Robots-Tag</code>, sitemaps, and <code>/llms.txt</code>.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-kicker">03 · Fix in One Command</div>
+        <h2>Run locally, in CI, or via MCP</h2>
+        <p>Generate a 1200×630 PNG with <code>npx @otterolie/shipcard og-image</code>, scaffold <code>/llms.txt</code> with <code>llms init</code>, or wire the MCP server into Claude Code and Cursor.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Powered by <a href="https://www.npmjs.com/package/@otterolie/shipcard">@otterolie/shipcard</a> · Open source (MIT)</span>
+      <span>
+        <a href="https://otterolie.github.io/shipcard/">Docs</a> ·
+        <a href="https://github.com/otterolie/shipcard">GitHub</a> ·
+        <a href="/llms.txt">llms.txt</a>
+      </span>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

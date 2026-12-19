@@ -1,0 +1,7 @@
+# shipcard
+
+> Preview link cards across 11 platforms, validate real og:image bytes, and check whether ChatGPT, Claude, Perplexity, and Google can crawl your site.
+
+## Pages
+
+- [shipcard — Live Social Card Preview & AI Search Checker](https://shipcard.otterolie.com/): Preview link cards across 11 platforms, validate real og:image bytes, and check whether ChatGPT, Claude, Perplexity, and Google can crawl your site.
