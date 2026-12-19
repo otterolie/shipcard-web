@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fsp from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -29,7 +30,16 @@ const MIME = {
 const CRAWLER_UA_RE =
   /facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|bluesky|cardyb|applebot|imessage|googlebot|bingbot|oai-searchbot|chatgpt-user|claude-searchbot|perplexitybot|shipcard|bot|crawler|spider|preview|unfurl/i;
 
-const indexTemplate = await fsp.readFile(path.join(PUBLIC_DIR, "index.html"), "utf8");
+const [rawIndexTemplate, stylesBuf, appBuf] = await Promise.all([
+  fsp.readFile(path.join(PUBLIC_DIR, "index.html"), "utf8"),
+  fsp.readFile(path.join(PUBLIC_DIR, "styles.css")),
+  fsp.readFile(path.join(PUBLIC_DIR, "app.js")),
+]);
+const stylesHash = crypto.createHash("sha256").update(stylesBuf).digest("hex").slice(0, 8);
+const appHash = crypto.createHash("sha256").update(appBuf).digest("hex").slice(0, 8);
+const indexTemplate = rawIndexTemplate
+  .replace(/href="\/styles\.css(?:\?[^"]*)?"/, `href="/styles.css?v=${stylesHash}"`)
+  .replace(/src="\/app\.js(?:\?[^"]*)?"/, `src="/app.js?v=${appHash}"`);
 
 function escHtml(s) {
   return String(s ?? "")
@@ -161,11 +171,11 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const html = await renderShareHtml(checkTarget, asBot, req.headers["user-agent"]);
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
       res.end(html);
       return;
     }
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
     res.end(indexTemplate);
     return;
   }
@@ -181,7 +191,13 @@ const server = http.createServer(async (req, res) => {
   try {
     const data = await fsp.readFile(filePath);
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { "content-type": MIME[ext] ?? "application/octet-stream" });
+    const cacheHeader = url.searchParams.has("v")
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=60";
+    res.writeHead(200, {
+      "content-type": MIME[ext] ?? "application/octet-stream",
+      "cache-control": cacheHeader,
+    });
     res.end(data);
   } catch {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
