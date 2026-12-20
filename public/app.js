@@ -6,7 +6,7 @@ const statusBanner = document.getElementById("status-banner");
 const resultsEl = document.getElementById("results");
 const themeToggle = document.getElementById("theme-toggle");
 
-const DEFAULT_SAMPLE_URL = "https://otterolie.github.io/shipcard/";
+const DEFAULT_SAMPLE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 const SOCIAL_PLATFORMS = new Set(["x", "linkedin", "meta", "bluesky", "mastodon", "pinterest"]);
 const MESSAGING_PLATFORMS = new Set(["slack", "discord", "whatsapp", "telegram", "imessage"]);
 
