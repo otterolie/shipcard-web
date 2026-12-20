@@ -10,15 +10,6 @@ const DEFAULT_SAMPLE_URL = "https://otterolie.github.io/shipcard/";
 const SOCIAL_PLATFORMS = new Set(["x", "linkedin", "meta", "bluesky", "mastodon", "pinterest"]);
 const MESSAGING_PLATFORMS = new Set(["slack", "discord", "whatsapp", "telegram", "imessage"]);
 
-const ICONS = {
-  check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" /></svg>`,
-  x: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>`,
-  warn: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3.5v.5" /></svg>`,
-  info: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 10v6m0-9v.5" /></svg>`,
-  copy: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="9" y="9" width="11" height="11" /><path d="M5 15H4V4h11v1" /></svg>`,
-  ext: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M18 13v7H4V6h7" /></svg>`,
-};
-
 let activeFilter = "all";
 
 function esc(value) {
@@ -76,26 +67,26 @@ function previewImageSrc(rawImgUrl) {
 
 function setActiveSample(url) {
   const norm = String(url || "").replace(/\/+$/, "").toLowerCase();
-  document.querySelectorAll(".sample-btn").forEach((btn) => {
+  document.querySelectorAll(".example-btn").forEach((btn) => {
     const target = String(btn.dataset.url || "").replace(/\/+$/, "").toLowerCase();
     btn.classList.toggle("active", target === norm);
   });
 }
 
 function showLoading(url, bot) {
-  statusBanner.className = "status-strip";
-  statusBanner.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Auditing <code>${esc(url)}</code>${bot ? ` as ${esc(bot)}` : ""} — 11 platforms, real image bytes, robots.txt, sitemap, llms.txt…</span>`;
+  statusBanner.className = "notice";
+  statusBanner.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>Checking <code>${esc(url)}</code>${bot ? ` as ${esc(bot)}` : ""}…</span>`;
   submitBtn.disabled = true;
 }
 
 function showError(message) {
-  statusBanner.className = "status-strip error";
-  statusBanner.innerHTML = `${ICONS.x}<span><strong>Audit failed:</strong> ${esc(message)}</span>`;
+  statusBanner.className = "notice error";
+  statusBanner.innerHTML = `<span><strong>Could not check URL:</strong> ${esc(message)}</span>`;
   submitBtn.disabled = false;
 }
 
 function clearStatus() {
-  statusBanner.className = "status-strip hidden";
+  statusBanner.className = "notice hidden";
   statusBanner.innerHTML = "";
   submitBtn.disabled = false;
 }
@@ -120,11 +111,10 @@ async function copyText(text, button) {
     }
   }
   if (ok && button) {
-    const labelEl = button.querySelector(".btn-label") || button;
-    const prev = labelEl.textContent;
-    labelEl.textContent = "COPIED";
+    const prev = button.textContent;
+    button.textContent = "Copied";
     setTimeout(() => {
-      labelEl.textContent = prev;
+      button.textContent = prev;
     }, 1400);
   }
 }
@@ -158,7 +148,7 @@ async function runAudit(rawUrl, asBot, updateHistory = true) {
     clearStatus();
     renderResults(data, updateHistory);
   } catch (err) {
-    showError(err instanceof Error ? err.message : "Network error while contacting audit API.");
+    showError(err instanceof Error ? err.message : "Network error while contacting API.");
   }
 }
 
@@ -176,11 +166,12 @@ function renderResults(data, updateHistory) {
     data.inputUrl &&
     data.finalUrl &&
     data.inputUrl.replace(/\/+$/, "") !== data.finalUrl.replace(/\/+$/, "");
+
   if (updateHistory && window.location.href !== shareUrl) {
     window.history.replaceState({}, "", shareUrl);
   }
   if (updateHistory) {
-    document.title = `${host} scored ${summary.score}/100 — shipcard`;
+    document.title = `${host} (${summary.score}/100) — shipcard`;
   }
 
   const badgeMarkdown = `![shipcard score](${window.location.origin}/api/badge?url=${encodeURIComponent(shareSource)})`;
@@ -193,7 +184,7 @@ function renderResults(data, updateHistory) {
         ? "tone-warn"
         : "tone-fail";
   const imageSummary = image?.found
-    ? `${image.width}×${image.height} ${(image.format || "img").toUpperCase()} · ${formatBytes(image.sizeBytes)}`
+    ? `${image.width}×${image.height} ${(image.format || "img").toUpperCase()} (${formatBytes(image.sizeBytes)})`
     : "Missing";
 
   const missingImage = !image?.found || warnings.some((w) => w.code === "missing-og-image" || w.code === "og-image-too-small");
@@ -201,127 +192,96 @@ function renderResults(data, updateHistory) {
   const warnPlatformCount = data.platforms.filter((p) => p.warnings.length > 0).length;
 
   resultsEl.innerHTML = `
-    <section class="summary-band" aria-label="Audit score summary">
-      <div class="score-cell">
-        <div class="score-readout">
-          <span class="score-value ${summary.status}">${summary.score}</span>
-          <span class="score-max">/100</span>
+    <section class="summary-card" aria-label="Score summary">
+      <div class="summary-top">
+        <div class="summary-main">
+          <div class="score-badge ${summary.status}">
+            <span class="score-num">${summary.score}</span>
+            <span class="score-label">${esc(summary.status)}</span>
+          </div>
+          <div class="summary-info">
+            <div class="summary-url">${esc(shareSource)}${data.bot ? ` · as ${esc(data.bot.label)}` : ""}</div>
+            ${redirected ? `<div class="summary-redirect">Redirected to ${esc(data.finalUrl)}</div>` : ""}
+            <h2 class="summary-title">${esc(meta.title || "(No title tag or og:title found)")}</h2>
+            ${summary.potentialGain > 0 ? `<div class="summary-gain">+${summary.potentialGain} points fixable from the list below</div>` : ""}
+          </div>
         </div>
-        <div class="meter">
-          <div class="meter-track" role="progressbar" aria-valuenow="${summary.score}" aria-valuemin="0" aria-valuemax="100">
-            <div class="meter-fill ${summary.status}" style="width: ${Math.max(0, Math.min(100, summary.score))}%"></div>
-          </div>
-          <div class="meter-ticks">
-            <span>0</span>
-            <span>${summary.status.toUpperCase()}${summary.potentialGain > 0 ? ` · +${summary.potentialGain} FIXABLE` : ""}</span>
-            <span>100</span>
-          </div>
+
+        <div class="summary-actions">
+          <button type="button" class="btn-secondary" data-copy="${esc(shareUrl)}">Copy link</button>
+          <button type="button" class="btn-secondary" data-copy="${esc(badgeMarkdown)}">README badge</button>
+          <a class="btn-secondary" href="${esc(xShareUrl)}" target="_blank" rel="noreferrer">Share</a>
         </div>
       </div>
 
-      <div class="verdict-cell">
-        <div>
-          <div class="verdict-url">${esc(shareSource)}${data.bot ? ` · AS ${esc(data.bot.label.toUpperCase())}` : ""}</div>
-          ${redirected ? `<div class="verdict-redirect">Redirected → ${esc(data.finalUrl)}</div>` : ""}
-          <h2 class="verdict-title">${esc(meta.title || "(No title tag or og:title found)")}</h2>
+      <div class="facts-grid">
+        <div class="fact">
+          <span class="fact-key">og:image</span>
+          <span class="fact-val ${imageTone}">${esc(imageSummary)}</span>
         </div>
-
-        <div class="spec-row">
-          <div class="spec-item">
-            <span class="spec-key">OG Image</span>
-            <span class="spec-val ${imageTone}">${esc(imageSummary)}</span>
-          </div>
-          <div class="spec-item">
-            <span class="spec-key">robots.txt</span>
-            <span class="spec-val ${discoverability?.robotsTxt.found ? "tone-pass" : "tone-info"}">${discoverability?.robotsTxt.found ? `${ICONS.check} Present` : "Absent"}</span>
-          </div>
-          <div class="spec-item">
-            <span class="spec-key">Sitemap / llms.txt</span>
-            <span class="spec-val ${discoverability?.sitemap.found && discoverability?.llmsTxt.found ? "tone-pass" : "tone-warn"}">${discoverability?.sitemap.found ? "XML" : "No XML"} · ${discoverability?.llmsTxt.found ? "llms" : "No llms"}</span>
-          </div>
-          <div class="spec-item">
-            <span class="spec-key">AI Search Bots</span>
-            <span class="spec-val ${blockedSearchCount === 0 ? "tone-pass" : "tone-fail"}">${blockedSearchCount === 0 ? `${ICONS.check} All allowed` : `${ICONS.x} ${blockedSearchCount} blocked`}</span>
-          </div>
+        <div class="fact">
+          <span class="fact-key">robots.txt</span>
+          <span class="fact-val ${discoverability?.robotsTxt.found ? "tone-pass" : "tone-info"}">${discoverability?.robotsTxt.found ? "Found" : "Missing"}</span>
         </div>
-      </div>
-
-      <div class="action-cell">
-        <button type="button" class="action-row-btn" data-copy="${esc(shareUrl)}">
-          <span class="btn-label">Copy share link</span>
-          ${ICONS.copy}
-        </button>
-        <button type="button" class="action-row-btn" data-copy="${esc(badgeMarkdown)}">
-          <span class="btn-label">Copy README badge</span>
-          ${ICONS.copy}
-        </button>
-        <a class="action-row-btn" href="${esc(xShareUrl)}" target="_blank" rel="noreferrer">
-          <span class="btn-label">Share on X</span>
-          ${ICONS.ext}
-        </a>
+        <div class="fact">
+          <span class="fact-key">Sitemap / llms.txt</span>
+          <span class="fact-val ${discoverability?.sitemap.found && discoverability?.llmsTxt.found ? "tone-pass" : "tone-warn"}">${discoverability?.sitemap.found ? "Sitemap" : "No sitemap"} · ${discoverability?.llmsTxt.found ? "llms.txt" : "No llms.txt"}</span>
+        </div>
+        <div class="fact">
+          <span class="fact-key">AI search crawlers</span>
+          <span class="fact-val ${blockedSearchCount === 0 ? "tone-pass" : "tone-fail"}">${blockedSearchCount === 0 ? "All allowed" : `${blockedSearchCount} blocked`}</span>
+        </div>
       </div>
     </section>
 
-    <section class="band" aria-label="Platform card previews">
-      <div class="band-header">
+    <section aria-label="Platform previews">
+      <div class="section-head">
         <div>
-          <h2 class="band-title">11-PLATFORM CARD PROOFS</h2>
-          <span class="band-meta">Rendered from live metadata &amp; fetched image geometry</span>
+          <h2>Platform previews</h2>
+          <p class="section-sub">Approximate link cards rendered from live tags and fetched image dimensions.</p>
         </div>
-        <div class="filter-bar" id="platform-tabs" role="tablist">
-          <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All (${data.platforms.length})</button>
-          <button type="button" class="filter-btn" data-filter="social" role="tab" aria-selected="false">Social</button>
-          <button type="button" class="filter-btn" data-filter="messaging" role="tab" aria-selected="false">Messaging</button>
-          <button type="button" class="filter-btn" data-filter="warnings" role="tab" aria-selected="false">Warnings (${warnPlatformCount})</button>
+        <div class="tabs" id="platform-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-filter="all" role="tab" aria-selected="true">All (${data.platforms.length})</button>
+          <button type="button" class="tab-btn" data-filter="social" role="tab" aria-selected="false">Social</button>
+          <button type="button" class="tab-btn" data-filter="messaging" role="tab" aria-selected="false">Messaging</button>
+          <button type="button" class="tab-btn" data-filter="warnings" role="tab" aria-selected="false">Warnings (${warnPlatformCount})</button>
         </div>
       </div>
-      <div id="preview-matrix" class="preview-matrix"></div>
+      <div id="preview-grid" class="preview-grid"></div>
     </section>
 
-    <section class="band" aria-label="Search and AI crawler ledger">
-      <div class="band-header">
+    <section aria-label="Search and AI crawlers">
+      <div class="section-head">
         <div>
-          <h2 class="band-title">SEARCH &amp; AI CRAWLER LEDGER</h2>
-          <span class="band-meta">RFC 9309 robots.txt evaluation, X-Robots-Tag headers, and structured data</span>
+          <h2>Search &amp; AI crawlers</h2>
+          <p class="section-sub">Evaluated against <code>robots.txt</code>, <code>X-Robots-Tag</code> headers, and page metadata.</p>
         </div>
       </div>
 
-      <div class="signals-strip">
-        <div class="signal-cell">
-          <span class="spec-key" style="margin:0">LANG</span>
-          <strong class="${data.signals?.lang ? "tone-pass" : "tone-warn"}">${esc(data.signals?.lang || "missing")}</strong>
-        </div>
-        <div class="signal-cell">
-          <span class="spec-key" style="margin:0">JSON-LD</span>
-          <strong class="${data.signals?.structuredData?.length ? "tone-pass" : "tone-info"}">${esc(data.signals?.structuredData?.length ? data.signals.structuredData.join(", ") : "none")}</strong>
-        </div>
-        <div class="signal-cell">
-          <span class="spec-key" style="margin:0">ROBOTS / X-ROBOTS</span>
-          <strong class="${data.signals?.robots?.length ? "tone-warn" : "tone-pass"}">${esc(data.signals?.robots?.length ? data.signals.robots.join(", ") : "indexable")}</strong>
-        </div>
-        <div class="signal-cell">
-          <span class="spec-key" style="margin:0">WHATSAPP 600 KB</span>
-          <strong class="${image?.whatsappSafe === false ? "tone-fail" : image?.whatsappSafe === true ? "tone-pass" : "tone-info"}">${image?.whatsappSafe === true ? "safe" : image?.whatsappSafe === false ? "too large" : "n/a"}</strong>
-        </div>
+      <div class="signals-row">
+        <div class="signal-pill"><span>lang</span><strong class="${data.signals?.lang ? "tone-pass" : "tone-warn"}">${esc(data.signals?.lang || "missing")}</strong></div>
+        <div class="signal-pill"><span>JSON-LD</span><strong class="${data.signals?.structuredData?.length ? "tone-pass" : "tone-info"}">${esc(data.signals?.structuredData?.length ? data.signals.structuredData.join(", ") : "none")}</strong></div>
+        <div class="signal-pill"><span>robots</span><strong class="${data.signals?.robots?.length ? "tone-warn" : "tone-pass"}">${esc(data.signals?.robots?.length ? data.signals.robots.join(", ") : "indexable")}</strong></div>
+        <div class="signal-pill"><span>WhatsApp (&le;600 KB)</span><strong class="${image?.whatsappSafe === false ? "tone-fail" : image?.whatsappSafe === true ? "tone-pass" : "tone-info"}">${image?.whatsappSafe === true ? "ok" : image?.whatsappSafe === false ? "too large" : "n/a"}</strong></div>
       </div>
 
       ${renderDiscoveryWarnings(discoverability, warnings)}
 
-      <div class="ledger-split">
-        <div class="ledger-col">
-          <div class="ledger-head">
-            <span>Search &amp; AI Citation</span>
+      <div class="crawler-grid">
+        <div class="table-card">
+          <div class="table-card-head">
+            <span>Search &amp; AI citations</span>
             <span>${searchCrawlers.filter((c) => c.allowed).length}/${searchCrawlers.length} allowed</span>
           </div>
-          <table class="ledger-table">
+          <table class="crawler-table">
             <tbody>
               ${searchCrawlers
                 .map(
                   (c) => `
                 <tr>
-                  <td class="ledger-token">${esc(c.token)}</td>
-                  <td class="ledger-role">${esc(c.role)}</td>
-                  <td class="ledger-state ${c.allowed ? "tone-pass" : "tone-fail"}">${c.allowed ? "ALLOWED" : "BLOCKED"}</td>
+                  <td class="crawler-token">${esc(c.token)}</td>
+                  <td class="crawler-role">${esc(c.role)}</td>
+                  <td class="crawler-status"><span class="pill ${c.allowed ? "pill-pass" : "pill-fail"}">${c.allowed ? "Allowed" : "Blocked"}</span></td>
                 </tr>`,
                 )
                 .join("")}
@@ -329,20 +289,20 @@ function renderResults(data, updateHistory) {
           </table>
         </div>
 
-        <div class="ledger-col">
-          <div class="ledger-head">
-            <span>AI Training (Optional)</span>
+        <div class="table-card">
+          <div class="table-card-head">
+            <span>AI training (optional)</span>
             <span>${trainingCrawlers.filter((c) => c.allowed).length}/${trainingCrawlers.length} allowed</span>
           </div>
-          <table class="ledger-table">
+          <table class="crawler-table">
             <tbody>
               ${trainingCrawlers
                 .map(
                   (c) => `
                 <tr>
-                  <td class="ledger-token">${esc(c.token)}</td>
-                  <td class="ledger-role">${esc(c.role)}</td>
-                  <td class="ledger-state ${c.allowed ? "tone-pass" : "tone-warn"}">${c.allowed ? "ALLOWED" : "BLOCKED"}</td>
+                  <td class="crawler-token">${esc(c.token)}</td>
+                  <td class="crawler-role">${esc(c.role)}</td>
+                  <td class="crawler-status"><span class="pill ${c.allowed ? "pill-pass" : "pill-warn"}">${c.allowed ? "Allowed" : "Blocked"}</span></td>
                 </tr>`,
                 )
                 .join("")}
@@ -352,29 +312,29 @@ function renderResults(data, updateHistory) {
       </div>
     </section>
 
-    <section class="band" aria-label="Prioritized fixes and CLI commands">
-      <div class="band-header">
+    <section aria-label="Fixes and CLI commands">
+      <div class="section-head">
         <div>
-          <h2 class="band-title">FIXES &amp; ONE-COMMAND REMEDIES</h2>
-          <span class="band-meta">${fixes.length > 0 ? `${fixes.length} action(s) ordered by score gain` : "All core card checks pass — wire shipcard into builds or your AI agent"}</span>
+          <h2>Fixes &amp; CLI</h2>
+          <p class="section-sub">${fixes.length > 0 ? `${fixes.length} suggested fix${fixes.length === 1 ? "" : "es"}, sorted by score impact.` : "All core card checks passed. Run shipcard locally or in CI to keep it that way."}</p>
         </div>
       </div>
 
       ${
         fixes.length > 0
-          ? `<div class="fix-sheet">
+          ? `<div class="fixes-list">
               ${fixes
                 .map(
                   (f) => `
-                <div class="fix-item">
-                  <div class="fix-gain ${f.weight ? "" : "zero"}">${f.weight ? `+${f.weight}` : "TIP"}</div>
-                  <div class="fix-detail">
-                    <div class="fix-heading">${esc(f.label)}</div>
-                    ${f.explain ? `<p class="fix-copy">${esc(f.explain)}</p>` : ""}
-                    ${f.how ? `<p class="fix-copy">${esc(f.how)}</p>` : ""}
+                <div class="fix-card">
+                  <div class="fix-pts ${f.weight ? "" : "tip"}">${f.weight ? `+${f.weight}` : "tip"}</div>
+                  <div class="fix-body">
+                    <div class="fix-title">${esc(f.label)}</div>
+                    ${f.explain ? `<p class="fix-desc">${esc(f.explain)}</p>` : ""}
+                    ${f.how ? `<p class="fix-desc">${esc(f.how)}</p>` : ""}
                     ${
                       f.snippet
-                        ? `<div class="cmd-box"><span>${esc(f.snippet)}</span><button type="button" class="copy-cmd" data-copy="${esc(f.snippet)}">Copy</button></div>`
+                        ? `<div class="code-line"><span>${esc(f.snippet)}</span><button type="button" class="copy-btn" data-copy="${esc(f.snippet)}">Copy</button></div>`
                         : ""
                     }
                   </div>
@@ -385,39 +345,39 @@ function renderResults(data, updateHistory) {
           : ""
       }
 
-      <div class="cli-matrix">
+      <div class="cli-grid">
         ${
           missingImage
-            ? `<div class="cli-cell priority">
-                <h3>Generate 1200×630 OG PNG</h3>
-                <p>Writes a sub-600 KB PNG into <code>public/og.png</code> or Next.js <code>app/opengraph-image.png</code>.</p>
-                <div class="cmd-box"><span>npx @otterolie/shipcard og-image --site ${esc(host)}</span><button type="button" class="copy-cmd" data-copy="npx @otterolie/shipcard og-image --site ${esc(host)}">Copy</button></div>
+            ? `<div class="cli-card">
+                <h3>Generate a 1200×630 og:image</h3>
+                <p>Creates a PNG under 600 KB in <code>public/og.png</code> or <code>app/opengraph-image.png</code>.</p>
+                <div class="code-line"><span>npx @otterolie/shipcard og-image --site ${esc(host)}</span><button type="button" class="copy-btn" data-copy="npx @otterolie/shipcard og-image --site ${esc(host)}">Copy</button></div>
               </div>`
             : ""
         }
         ${
           missingLlms
-            ? `<div class="cli-cell priority">
+            ? `<div class="cli-card">
                 <h3>Generate /llms.txt</h3>
-                <p>Builds a valid <code>/llms.txt</code> from your site so ChatGPT, Claude, and Perplexity index key routes.</p>
-                <div class="cmd-box"><span>npx @otterolie/shipcard llms init --site-url ${esc(origin)}</span><button type="button" class="copy-cmd" data-copy="npx @otterolie/shipcard llms init --site-url ${esc(origin)}">Copy</button></div>
+                <p>Scans your built site or sitemap and writes a valid <code>/llms.txt</code>.</p>
+                <div class="code-line"><span>npx @otterolie/shipcard llms init --site-url ${esc(origin)}</span><button type="button" class="copy-btn" data-copy="npx @otterolie/shipcard llms init --site-url ${esc(origin)}">Copy</button></div>
               </div>`
             : ""
         }
-        <div class="cli-cell">
-          <h3>Wire MCP + Agent Skill</h3>
-          <p>Let Claude Code, Cursor, or Antigravity audit builds, generate OG images, and edit framework source files.</p>
-          <div class="cmd-box"><span>npx @otterolie/shipcard init --all</span><button type="button" class="copy-cmd" data-copy="npx @otterolie/shipcard init --all">Copy</button></div>
+        <div class="cli-card">
+          <h3>Run locally before deploy</h3>
+          <p>Checks built HTML folders offline in milliseconds, or plugs into Astro, Vite, and GitHub Actions.</p>
+          <div class="code-line"><span>npx @otterolie/shipcard . --offline</span><button type="button" class="copy-btn" data-copy="npx @otterolie/shipcard . --offline">Copy</button></div>
         </div>
-        <div class="cli-cell">
-          <h3>Audit local builds offline</h3>
-          <p>Checks 1,000 pages in ~160 ms, or runs automatically in Astro, Vite, and GitHub Actions.</p>
-          <div class="cmd-box"><span>npx @otterolie/shipcard . --offline</span><button type="button" class="copy-cmd" data-copy="npx @otterolie/shipcard . --offline">Copy</button></div>
+        <div class="cli-card">
+          <h3>Add MCP server &amp; agent skill</h3>
+          <p>Lets Claude Code, Cursor, or other coding agents audit builds and fix your source files.</p>
+          <div class="code-line"><span>npx @otterolie/shipcard init --all</span><button type="button" class="copy-btn" data-copy="npx @otterolie/shipcard init --all">Copy</button></div>
         </div>
       </div>
 
-      <div class="refresh-strip">
-        <span>REFRESH PLATFORM CACHES:</span>
+      <div class="refresh-row">
+        <span>Refresh cached previews:</span>
         <a href="https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(data.finalUrl)}" target="_blank" rel="noreferrer">Facebook Sharing Debugger</a>
         <a href="https://www.linkedin.com/post-inspector/inspect/${encodeURIComponent(data.finalUrl)}" target="_blank" rel="noreferrer">LinkedIn Post Inspector</a>
       </div>
@@ -426,10 +386,10 @@ function renderResults(data, updateHistory) {
 
   renderPlatformCards(data);
 
-  document.querySelectorAll("#platform-tabs .filter-btn").forEach((btn) => {
+  document.querySelectorAll("#platform-tabs .tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeFilter = btn.dataset.filter || "all";
-      document.querySelectorAll("#platform-tabs .filter-btn").forEach((b) => {
+      document.querySelectorAll("#platform-tabs .tab-btn").forEach((b) => {
         const isCurrent = b === btn;
         b.classList.toggle("active", isCurrent);
         b.setAttribute("aria-selected", String(isCurrent));
@@ -452,16 +412,16 @@ function renderDiscoveryWarnings(discoverability, pageWarnings) {
 
   return `<div class="discovery-notes">
     ${combined
-      .map((w) => {
-        const icon = w.severity === "error" ? ICONS.x : w.severity === "warning" ? ICONS.warn : ICONS.info;
-        return `<div class="proof-note sev-${esc(w.severity)}">${icon}<span><strong>[${esc(w.code)}]</strong> ${esc(w.message)}${w.hint ? ` — ${esc(w.hint)}` : ""}</span></div>`;
-      })
+      .map(
+        (w) =>
+          `<div class="note-item sev-${esc(w.severity)}"><strong>${esc(w.code)}</strong>: ${esc(w.message)}${w.hint ? ` — ${esc(w.hint)}` : ""}</div>`,
+      )
       .join("")}
   </div>`;
 }
 
 function renderPlatformCards(data) {
-  const grid = document.getElementById("preview-matrix");
+  const grid = document.getElementById("preview-grid");
   if (!grid) return;
 
   const filtered = data.platforms.filter((p) => {
@@ -472,7 +432,7 @@ function renderPlatformCards(data) {
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="proof-cell"><p class="band-meta">No platforms match this filter.</p></div>`;
+    grid.innerHTML = `<p class="section-sub">No platforms match this filter.</p>`;
     return;
   }
 
@@ -489,36 +449,33 @@ function renderPlatformCards(data) {
       const mediaHtml =
         p.cardLayout === "none"
           ? ""
-          : `<div class="specimen-media">
+          : `<div class="card-media">
               ${
                 renderedSrc
                   ? `<img src="${esc(renderedSrc)}" data-proxy="${esc(proxyUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
-                  : `<div class="specimen-empty"><strong>NO og:image TAG</strong><span>This page publishes no social image — platforms show text only</span></div>`
+                  : `<div class="card-empty"><strong>No og:image tag</strong><span>This page has no social image — platforms show text only</span></div>`
               }
             </div>`;
 
       const warningsHtml =
         p.warnings.length > 0
-          ? `<ul class="proof-notes">${p.warnings
-              .map((w) => {
-                const icon = w.severity === "error" ? ICONS.x : w.severity === "warning" ? ICONS.warn : ICONS.info;
-                return `<li class="proof-note sev-${esc(w.severity)}">${icon}<span>${esc(w.message)}</span></li>`;
-              })
+          ? `<ul class="notes-list">${p.warnings
+              .map((w) => `<li class="note-item sev-${esc(w.severity)}">${esc(w.message)}</li>`)
               .join("")}</ul>`
           : "";
 
       return `
-        <article class="proof-cell">
-          <div class="proof-cell-head">
-            <span class="proof-platform">${esc(p.label)}</span>
-            <span class="proof-layout">${esc(p.cardLayout)}</span>
+        <article class="platform-item">
+          <div class="platform-head">
+            <span class="platform-name">${esc(p.label)}</span>
+            <span class="platform-layout">${esc(p.cardLayout)}</span>
           </div>
-          <div class="specimen platform-${esc(p.platform)} ${layoutClass}">
+          <div class="card-mock platform-${esc(p.platform)} ${layoutClass}">
             ${mediaHtml}
-            <div class="specimen-body">
-              <div class="specimen-host">${esc(p.siteName || domain)}</div>
-              <h3 class="specimen-title">${esc(p.title?.value || "(No title)")}</h3>
-              ${p.description?.value ? `<p class="specimen-desc">${esc(p.description.value)}</p>` : ""}
+            <div class="card-body">
+              <div class="card-host">${esc(p.siteName || domain)}</div>
+              <h3 class="card-title">${esc(p.title?.value || "(No title)")}</h3>
+              ${p.description?.value ? `<p class="card-desc">${esc(p.description.value)}</p>` : ""}
             </div>
           </div>
           ${warningsHtml}
@@ -536,8 +493,8 @@ function renderPlatformCards(data) {
         return;
       }
       const fallback = document.createElement("div");
-      fallback.className = "specimen-empty";
-      fallback.innerHTML = "<strong>IMAGE UNREACHABLE</strong><span>Remote host blocked or failed to return image bytes</span>";
+      fallback.className = "card-empty";
+      fallback.innerHTML = "<strong>Image failed to load</strong><span>Host blocked or did not return an image</span>";
       img.replaceWith(fallback);
     });
   });
@@ -553,7 +510,7 @@ themeToggle?.addEventListener("click", () => {
     // ignore storage errors
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", next === "dark" ? "#0b0b09" : "#f1ece0");
+  if (metaTheme) metaTheme.setAttribute("content", next === "dark" ? "#0d0e11" : "#ffffff");
 });
 
 form.addEventListener("submit", (event) => {
@@ -561,13 +518,12 @@ form.addEventListener("submit", (event) => {
   runAudit(urlInput.value, botSelect.value, true);
 });
 
-document.querySelectorAll(".sample-btn").forEach((chip) => {
+document.querySelectorAll(".example-btn").forEach((chip) => {
   chip.addEventListener("click", () => {
     runAudit(chip.dataset.url || "", botSelect.value, true);
   });
 });
 
-// Boot: honor /check/<target> or ?url=, else pre-load a live sample inspection immediately
 const initialParams = new URLSearchParams(window.location.search);
 const pathMatch = window.location.pathname.startsWith("/check/")
   ? decodeURIComponent(window.location.pathname.slice("/check/".length)).trim()

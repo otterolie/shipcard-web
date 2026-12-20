@@ -182,7 +182,7 @@ const server = http.createServer(async (req, res) => {
 
   const relPath = url.pathname.replace(/^\/+/, "");
   const filePath = path.resolve(PUBLIC_DIR, relPath);
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
